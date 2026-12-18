@@ -38,7 +38,6 @@ export const pages = {
   help: ['Hjälp', CircleHelp],
 } satisfies Record<string, [string, LucideIcon]>
 export type Page = keyof typeof pages
-export const modules: Module[] = ['users', 'groups', 'devices', 'licenses', 'services']
 export const singular = {
   users: 'Användare',
   groups: 'Grupp',
@@ -47,8 +46,6 @@ export const singular = {
   services: 'Tjänst',
 }
 export type Item = Data[Module][number] & { source?: 'ad' | 'cloud' }
-export type Ref = { kind: Module; id: string }
-export type Recent = Ref & { when: number }
 
 export const guides = [
   {
@@ -135,9 +132,6 @@ export const portals = [
 export function portalUrl(name: string) {
   return 'https://' + (portals.find((row) => row[0] === name) || portals[0])[1] + '/'
 }
-export function lookup(data: Data, ref: Ref) {
-  return (data[ref.kind] as Item[]).find((item) => item.id === ref.id)
-}
 export function normalize(value: string) {
   return value
     .trim()
@@ -186,17 +180,22 @@ export function health(status: string) {
     case 'verifyingService':
       return { label: 'Återställs', tone: 'warning' }
     case 'extendedRecovery':
+      return { label: 'Förlängd återställning', tone: 'warning' }
     case 'falsePositive':
+      return { label: 'Falsklarm', tone: 'neutral' }
     case 'investigationSuspended':
+      return { label: 'Utredning pausad', tone: 'warning' }
     case 'mitigatedExternal':
     case 'mitigated':
+      return { label: 'Påverkan begränsad', tone: 'neutral' }
     case 'resolved':
-      return { label: status, tone: 'neutral' }
+      return { label: 'Åtgärdat', tone: 'good' }
     default:
       return { label: status || 'Okänd', tone: 'neutral' }
   }
 }
 export function stateOf(item: Item) {
+  if ('locked' in item && item.locked && item.enabled) return { label: 'Utelåst', tone: 'warning' }
   if ('enabled' in item)
     return item.enabled === null
       ? { label: 'Okänd', tone: 'neutral' }
@@ -210,7 +209,13 @@ export function stateOf(item: Item) {
         ? { label: 'Avvikelse', tone: 'warning' }
         : { label: item.compliance === 'unknown' ? 'Okänd' : item.compliance || 'Okänd', tone: 'neutral' }
   if ('total' in item)
-    return { label: item.total - item.used + ' lediga', tone: item.total > item.used ? 'good' : 'warning' }
+    return {
+      label:
+        item.used > item.total
+          ? item.used - item.total + ' över gränsen'
+          : item.total - item.used + ' lediga',
+      tone: item.total > item.used ? 'good' : 'warning',
+    }
   if ('type' in item) return { label: item.type, tone: 'neutral' }
   return health(item.status)
 }

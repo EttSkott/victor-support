@@ -344,7 +344,7 @@ function CompareUser({ user }: { user: User }) {
 }
 function Detail({ entry }: { entry: Entry }) {
   const { kind, item } = entry
-  const { licenses, setOverlay, simulated, ad, cloud, go } = useDesk()
+  const { licenses, setOverlay, simulated, ad, cloud, go, refresh, problems, loading } = useDesk()
   const local = item.source === 'ad'
   const directory = kind === 'users' || kind === 'groups'
   const portal = kind === 'devices' ? 'Intune' : directory ? 'Entra ID' : 'Microsoft 365'
@@ -363,7 +363,7 @@ function Detail({ entry }: { entry: Entry }) {
         {'email' in item && <Field label="E-post" value={item.email} copyable />}
         {'licenseIds' in item && (
           <>
-            <Field label="UPN" value={item.upn || item.email} copyable />
+            <Field label="UPN" value={item.upn} copyable />
             {!basic && (
               <>
                 <Field label="Avdelning" value={item.department} />
@@ -431,6 +431,17 @@ function Detail({ entry }: { entry: Entry }) {
         {'status' in item && <Field label="Microsoft-status" value={item.status} />}
         <Field label="Objekt-ID" value={item.id} copyable />
       </div>
+      {'licenseIds' in item &&
+        !local &&
+        !!item.licenseIds.length &&
+        !licenses &&
+        (problems.licenses || loading.licenses ? (
+          <OverviewFeedback kind="licenses" />
+        ) : (
+          <button className="textbtn" onClick={() => refresh('licenses')}>
+            Hämta licensnamn från Microsoft
+          </button>
+        ))}
       {'type' in item && <GroupMembers item={item} />}
       {'licenseIds' in item && (
         <>
