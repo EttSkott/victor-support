@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.env*
+.vite/
+.playwright/
+playwright-report/
+test-results/
+tmp/
+*.log
+.vscode/
+.DS_Store
